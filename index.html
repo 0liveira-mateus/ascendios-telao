@@ -16,7 +16,7 @@
 // Telão do Ascendios RP: toca um vídeo do YouTube dentro de uma página https (o YouTube recusa players sem
 // site de origem, Erro 153). Parâmetros: v (id do vídeo), start (segundos), loop (1), vol (0-100), pausado (1).
 // Avisa a página do jogo (postMessage) quando o vídeo não pode tocar ou termina, e obedece
-// { ascendioTelao: "pausar" | "continuar", segundos } vindo dela.
+// { ascendioTelao: "pausar" | "continuar", segundos } e { ascendioTelao: "volume", vol: 0-100 } vindos dela.
 (function () {
   var q = new URLSearchParams(location.search);
   var v = q.get("v") || "";
@@ -45,7 +45,16 @@
   window.addEventListener("message", function (e) {
     if (e.source !== parent) return;
     var m = e.data;
-    if (!m || typeof m !== "object" || (m.ascendioTelao !== "pausar" && m.ascendioTelao !== "continuar")) return;
+    if (!m || typeof m !== "object") return;
+    // Volume escolhido por quem assiste (o jogo guarda a escolha de cada pessoa).
+    if (m.ascendioTelao === "volume") {
+      var nv = Math.min(100, Math.max(0, parseInt(m.vol, 10)));
+      if (!isFinite(nv)) return;
+      vol = nv;
+      if (pronto) { try { player.setVolume(vol); if (vol > 0) player.unMute(); else player.mute(); } catch (x) {} }
+      return;
+    }
+    if (m.ascendioTelao !== "pausar" && m.ascendioTelao !== "continuar") return;
     if (pronto) aplicar(m); else pendente = m;
   });
   if (!/^[A-Za-z0-9_-]{11}$/.test(v)) { avisar("erro", 2); return; }
